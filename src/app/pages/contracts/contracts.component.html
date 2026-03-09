@@ -1,0 +1,180 @@
+<div class="container mt-4 fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark"><i class="bi bi-file-earmark-lock2-fill me-2 text-primary"></i>Vendor &
+                Contract Governance</h2>
+            <div class="text-muted small">Manage enterprise agreements, renewal timelines, and fiscal commitments.</div>
+        </div>
+        <button class="btn btn-primary shadow-sm rounded-pill px-4" (click)="openAddModal()">
+            <i class="bi bi-plus-lg me-2"></i>Register New Contract
+        </button>
+    </div>
+
+    <!-- Stats summary -->
+    <div class="row g-4 mb-4" *ngIf="!loading">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-4 bg-white h-100">
+                <div class="text-muted x-small uppercase fw-bold mb-1">Active Agreements</div>
+                <div class="display-6 fw-bold text-dark">{{ contracts.length }}</div>
+                <div class="x-small text-success mt-2"><i class="bi bi-shield-check me-1"></i> Governance Verified</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-4 bg-white h-100 border-start border-4 border-warning">
+                <div class="text-muted x-small uppercase fw-bold mb-1">Upcoming Renewals</div>
+                <div class="display-6 fw-bold text-warning">
+                    {{ getUpcomingRenewalsCount() }}
+                </div>
+                <div class="x-small text-muted mt-2">Expiring within 90 days</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-4 bg-white h-100 bg-gradient-primary text-white">
+                <div class="text-white-50 x-small uppercase fw-bold mb-1">Total Contract Value</div>
+                <div class="display-6 fw-bold">{{ getTotalContractValue() | currency }}</div>
+                <div class="x-small opacity-75 mt-2">Annualized Fiscal Commitment</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <div class="mt-2 text-muted">Analyzing contract repository...</div>
+    </div>
+
+    <!-- Contract List -->
+    <div class="card border-0 shadow-sm overflow-hidden" *ngIf="!loading">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light">
+                    <tr class="x-small text-muted text-uppercase">
+                        <th class="ps-4">Contract Details</th>
+                        <th>Vendor</th>
+                        <th>Type</th>
+                        <th>Timeline</th>
+                        <th>Value</th>
+                        <th>Status</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let c of contracts" class="hover-table-row">
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">{{ c.contractName }}</div>
+                            <div class="x-small text-muted">ID: #{{ c.contractId }}</div>
+                        </td>
+                        <td>
+                            <div class="badge bg-light text-dark border">{{ c.vendorName }}</div>
+                        </td>
+                        <td>{{ c.contractType }}</td>
+                        <td>
+                            <div class="small fw-bold">{{ c.startDate | date:'shortDate' }} - {{ c.endDate |
+                                date:'shortDate' }}</div>
+                            <div class="x-small"
+                                [ngClass]="((getDaysRemaining(c.endDate) ?? 999) < 30) ? 'text-danger fw-bold' : 'text-muted'">
+                                {{ getDaysRemaining(c.endDate) ?? 'N/A' }} days remaining
+                            </div>
+                        </td>
+                        <td class="fw-bold text-primary">{{ c.contractValue | currency }}</td>
+                        <td>
+                            <span class="badge rounded-pill px-3" [ngClass]="getStatusClass(c.status)">
+                                {{ c.status }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <button class="btn btn-sm btn-light border me-2" (click)="openEditModal(c)">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" (click)="deleteContract(c.contractId)">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr *ngIf="contracts.length === 0">
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-file-earmark-text display-4 d-block opacity-25 mb-2"></i>
+                            No enterprise contracts found. Begin by registering a new agreement.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Contract Modal -->
+<div class="modal-backdrop fade show" *ngIf="showModal"></div>
+<div class="modal fade show d-block" *ngIf="showModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-dark text-white border-0 py-3">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi" [ngClass]="isEdit ? 'bi-pencil-square' : 'bi-plus-circle'"></i>
+                    {{ isEdit ? 'Update Agreement' : 'Register Enterprise Contract' }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" (click)="showModal = false"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Contract / Agreement Name</label>
+                        <input type="text" class="form-control" [(ngModel)]="currentContract.contractName"
+                            placeholder="e.g. Adobe Creative Cloud Enterprise">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Vendor Name</label>
+                        <input type="text" class="form-control" [(ngModel)]="currentContract.vendorName"
+                            placeholder="e.g. Adobe Systems Inc.">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Type</label>
+                        <select class="form-select border-primary-subtle" [(ngModel)]="currentContract.contractType">
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Warranty">Warranty</option>
+                            <option value="Lease">Lease</option>
+                            <option value="SaaS Subscription">SaaS Subscription</option>
+                            <option value="Professional Services">Professional Services</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">Start Date</label>
+                        <input type="date" class="form-control" [(ngModel)]="currentContract.startDate">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold">End/Renewal Date</label>
+                        <input type="date" class="form-control" [(ngModel)]="currentContract.endDate">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Total Contract Value (USD)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0">$</span>
+                            <input type="number" class="form-control border-start-0"
+                                [(ngModel)]="currentContract.contractValue">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold">Status</label>
+                        <select class="form-select border-primary-subtle" [(ngModel)]="currentContract.status">
+                            <option value="Active">Active</option>
+                            <option value="Expired">Expired</option>
+                            <option value="Renewal">In Renewal</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-bold">Terms & Conditions Summary</label>
+                        <textarea class="form-control" rows="3" [(ngModel)]="currentContract.terms"
+                            placeholder="Key terms, SLA guarantees, or special conditions..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-4 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4"
+                    (click)="showModal = false">Cancel</button>
+                <button type="button" class="btn btn-primary rounded-pill px-5 fw-bold" (click)="saveContract()">
+                    {{ isEdit ? 'Save Changes' : 'Initialize Contract' }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

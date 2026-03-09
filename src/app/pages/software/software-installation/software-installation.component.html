@@ -1,0 +1,252 @@
+<div class="container mt-4 fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Provisioning & Installation Governance</h2>
+    </div>
+
+    <!-- PENDING REQUESTS (Admin Only) -->
+    <div class="card border-0 shadow-sm mb-4 overflow-hidden" *ngIf="token.isAdmin() && pendingRequests.length > 0">
+        <div class="card-header bg-warning text-dark fw-bold py-3">
+            <i class="bi bi-envelope-paper me-2"></i>Employee Software Installation Requests
+        </div>
+        <div class="table-responsive table-scroll-container">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Employee</th>
+                        <th>Software Requested</th>
+                        <th>Request Date</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let req of pendingRequests">
+                        <td class="ps-4">
+                            <div class="fw-bold">{{ req.fullName }}</div>
+                            <div class="x-small text-muted">{{ req.email }}</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-soft-info text-info border border-info-subtle">{{ req.softwareName
+                                }}</span>
+                        </td>
+                        <td class="small">{{ req.requestDate | date:'mediumDate' }}</td>
+                        <td class="text-end pe-4">
+                            <!-- MAGIC BUTTON: For Free/Custom software needing Acknowledgment -->
+                            <button *ngIf="req.status === 'Pending Admin Acknowledge'"
+                                class="btn btn-sm btn-success me-2 fw-bold shadow-sm"
+                                (click)="acknowledgeRequest(req.requestId)" [disabled]="loading">
+                                <i class="bi bi-shield-check me-1"></i>Acknowledge & Provision
+                            </button>
+
+                            <!-- STANDARD BUTTONS: For Licensed software needing Procurement -->
+                            <button *ngIf="req.status === 'Pending'"
+                                class="btn btn-sm btn-info me-2 text-white shadow-sm" (click)="openApproveModal(req)"
+                                [disabled]="loading">
+                                <i class="bi bi-box-seam me-1"></i>Approve & Install
+                            </button>
+
+                            <button class="btn btn-sm btn-outline-success me-2"
+                                (click)="updateRequestStatus(req.requestId, 'Approved')"
+                                title="Approve only (No Install)" [disabled]="loading">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger"
+                                (click)="updateRequestStatus(req.requestId, 'Rejected')" [disabled]="loading">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Toolbar (Admin Only) -->
+    <div class="card p-3 mb-4 shadow-sm border-0 bg-light" *ngIf="token.isAdmin()">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted">1. Software Asset</label>
+                <select class="form-select border-primary-subtle" [(ngModel)]="selectedSoftwareId"
+                    (change)="onSelectionChange()">
+                    <option value="">-- Choose Software --</option>
+                    <option *ngFor="let s of softwares" [value]="s.softwareId">
+                        {{ s.softwareName }} ({{ s.version }})
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted">2. Employee (Target)</label>
+                <select class="form-select" #userSelect (change)="onUserChange(userSelect.value)">
+                    <option value="">-- Choose Person --</option>
+                    <option *ngFor="let u of users" [value]="u.userId">
+                        {{ u.fullName }} ({{ u.email.split('@')[0] }})
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted">3. Target Hardware</label>
+                <select class="form-select" [(ngModel)]="selectedAssetId" (change)="onSelectionChange()">
+                    <option value="">-- Choose Asset --</option>
+                    <option *ngFor="let a of filteredAssets" [value]="a.assetId">
+                        {{ a.assetTag }} - {{ a.assignedToName || 'Unassigned' }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-primary w-100 fw-bold" (click)="install()"
+                    [disabled]="!selectedSoftwareId || !selectedAssetId || loading || compatibilityStatus.startsWith('❌')">
+                    <i class="bi bi-cpu me-1"></i> Provision
+                </button>
+            </div>
+        </div>
+
+        <div *ngIf="compatibilityStatus" class="mt-3 p-2 rounded small fw-bold text-center"
+            [ngClass]="compatibilityStatus.startsWith('✅') ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
+            {{ compatibilityStatus }}
+        </div>
+    </div>
+
+    <!-- Toolbar (Employee/Manager Request) -->
+    <div class="card p-4 mb-4 border-0 shadow-sm bg-gradient-light" *ngIf="!token.isAdmin()">
+        <h5 class="mb-3"><i class="bi bi-cart3 me-2"></i>Request New Software</h5>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted">Select Software</label>
+                <select class="form-select" [(ngModel)]="selectedSoftwareId">
+                    <option value="">-- Browse Catalog --</option>
+                    <option *ngFor="let s of softwares" [value]="s.softwareId">
+                        {{ s.softwareName }} ({{ s.vendor }} v{{ s.version }})
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-bold text-muted">Business Justification <span
+                        class="text-danger">*</span></label>
+                <input type="text" class="form-control" [(ngModel)]="requestNote"
+                    placeholder="Why do you need this software? (e.g. For Project X)">
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-primary w-100 shadow-sm" (click)="request()"
+                    [disabled]="!selectedSoftwareId || !requestNote">
+                    Submit Request
+                </button>
+            </div>
+        </div>
+        <div class="form-text mt-2"><i class="bi bi-info-circle me-1"></i> Request will be sent to your Manager for
+            approval, then to IT for installation.</div>
+    </div>
+
+    <!-- Installation List -->
+    <div class="card table-scroll-container">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Software</th>
+                        <th>Asset Tag</th>
+                        <th>Assigned To</th>
+                        <th>Installed Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let i of installations">
+                        <td class="ps-4 fw-bold text-primary">{{ i.softwareName }}</td>
+                        <td class="fw-medium text-dark">{{ i.assetTag }}</td>
+                        <td>{{ i.assignedToName || 'Available' }}</td>
+                        <td class="small">{{ i.installedDate | date:'mediumDate' }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-danger" (click)="uninstall(i.installationId)"
+                                *ngIf="token.isAdmin()">
+                                Uninstall
+                            </button>
+                        </td>
+                    </tr>
+                    <tr *ngIf="installations.length === 0">
+                        <td colspan="4" class="text-center py-4 text-muted">
+                            No active installations found for this software.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Approve & Install Modal -->
+    <div class="modal fade" [ngClass]="{'show': showApproveModal}" [style.display]="showApproveModal ? 'block' : 'none'"
+        tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow-lg border-0">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-lightning-charge-fill me-2"></i>Rapid Provisioning
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" (click)="showApproveModal = false"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-info mb-3 small" *ngIf="selectedRequest">
+                        You are about to approve <strong>{{ selectedRequest.softwareName }}</strong> for <strong>{{
+                            selectedRequest.fullName }}</strong>.
+                        Select the target asset below to complete installation.
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted">Target Asset</label>
+
+                        <!-- READ-ONLY VIEW: If matched asset found, show card instead of dropdown -->
+                        <div *ngIf="selectedAssetId" class="card border-success bg-success-subtle shadow-sm p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold text-success">
+                                        <i class="bi bi-laptop me-2"></i>Matched Device Found
+                                    </div>
+                                    <div class="small text-dark mt-1">
+                                        {{ getAssetLabel(selectedAssetId) }}
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-outline-secondary bg-white" (click)="selectedAssetId = ''"
+                                    title="Change Asset">
+                                    Change
+                                </button>
+                            </div>
+                            <div class="mt-2 pt-2 border-top border-success-subtle x-small fw-bold"
+                                [ngClass]="compatibilityStatus.includes('✅') ? 'text-success' : 'text-danger'">
+                                {{ compatibilityStatus }}
+                            </div>
+                        </div>
+
+                        <!-- DROPDOWN: Only show if no asset selected -->
+                        <div *ngIf="!selectedAssetId">
+                            <select class="form-select form-select-lg border-2" [(ngModel)]="selectedAssetId"
+                                (change)="onSelectionChange()">
+                                <option value="">-- Choose Asset --</option>
+                                <option *ngFor="let a of targetAssets" [value]="a.assetId">
+                                    {{ a.assetTag }} - {{ a.manufacturer }} {{ a.modelNumber }}
+                                    {{ a.assignedToUserId === selectedRequest?.userId ? '(Matched Device)' : (a.status
+                                    ===
+                                    'Available' ? '(Available Pool)' : '') }}
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-link text-muted text-decoration-none"
+                        (click)="showApproveModal = false">Cancel</button>
+                    <button type="button" class="btn btn-info text-white px-4 fw-bold shadow-sm"
+                        (click)="confirmApproveInstall()"
+                        [disabled]="loading || !selectedAssetId || compatibilityStatus.startsWith('❌')">
+                        <span *ngIf="loading" class="spinner-border spinner-border-sm me-1"></span>
+                        Confirm & Install
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show" *ngIf="showApproveModal"></div>
+</div>

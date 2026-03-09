@@ -1,0 +1,199 @@
+@if (!isLoggingOut) {
+<div class="layout-container">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <!-- SVG Logo Placeholder -->
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+      </svg>
+      <span>IT Governance</span>
+    </div>
+
+    <nav class="nav-menu">
+      <a [routerLink]="dashboardLink" routerLinkActive="active" class="nav-item">
+        <!-- Dashboard Icon -->
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+        Dashboard
+      </a>
+
+      <!-- Admin Specific: Full Governance -->
+      @if (token.isAdmin()) {
+      <a routerLink="/assets" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+        </svg>
+        Master Asset Lib
+      </a>
+      <a routerLink="/software" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        Software Master
+      </a>
+      <a routerLink="/software/installations" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}"
+        class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+        </svg>
+        Tracking & Audit
+      </a>
+      <a routerLink="/users" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        Users & Security
+      </a>
+      <a routerLink="/contracts" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-5.618 1.04c-.672.046-1.32.193-1.928.432a12.016 12.016 0 00-1.5 5.618c0 5.4 3.6 9.6 8.4 12.016 4.8-2.4 8.4-6.616 8.4-12.016 0-1.944-.528-3.832-1.5-5.618-.608-.24-1.256-.386-1.928-.432z" />
+        </svg>
+        Vendor Contracts
+      </a>
+      <a routerLink="/software-audit" routerLinkActive="active" class="nav-item">
+        <i class="bi bi-shield-check me-2"></i>
+        Software Audit Hub
+      </a>
+      <a routerLink="/audit" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        System Audit Logs
+      </a>
+      }
+
+      <!-- HR Specific: Talent Lifecycle -->
+      @if (token.isHR()) {
+      <a routerLink="/assets" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" />
+        </svg>
+        Asset Tracking
+      </a>
+      <a routerLink="/users" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        Employee Registry
+      </a>
+      <a routerLink="/users" [queryParams]="{mode: 'lifecycle'}" routerLinkActive="active" class="nav-item"
+        style="padding-left: 2.5rem; font-size: 0.82rem; opacity: 0.8;">
+        Onboarding/Exit
+      </a>
+      }
+
+      <!-- Manager Specific: Department Ops -->
+      @if (token.isManager()) {
+      <a routerLink="/assets" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+        </svg>
+        Team Assets
+      </a>
+      <a routerLink="/software" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Team Compliance
+      </a>
+      <a routerLink="/analytics" routerLinkActive="active" class="nav-item">
+        <i class="bi bi-graph-up-arrow me-2 text-primary"></i>
+        Enterprise Analytics
+      </a>
+      <a routerLink="/users" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        My Team
+      </a>
+      }
+
+      <!-- Employee Specific: Self-Service -->
+      @if (token.isEmployee()) {
+      <a routerLink="/assets" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+        My Devices
+      </a>
+      <a routerLink="/software" routerLinkActive="active" class="nav-item">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+        Software Catalog
+      </a>
+      <a routerLink="/software/installations" routerLinkActive="active" class="nav-item">My Requests</a>
+      }
+
+    </nav>
+
+    <div class="user-profile">
+      <div class="avatar">
+        {{ userInitials }}
+      </div>
+      <div style="font-size: 0.85rem;">
+        <div style="font-weight: 600;">{{ userName }}</div>
+        <div style="color: var(--text-light); text-transform: capitalize;">{{ role }}</div>
+      </div>
+      <button (click)="logout()" class="btn-ghost" style="margin-left: auto;">
+        <svg style="width:18px" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Content -->
+  <main class="main-content">
+    <header class="top-bar">
+      <div class="page-title">
+        <!-- Dynamic title could go here -->
+        Workspace
+      </div>
+      <div>
+        <!-- Topbar actions -->
+      </div>
+    </header>
+
+    <div class="content-scroll">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+  <app-confirm-modal (confirm)="onConfirmLogout()" [title]="'Confirm Logout'"
+    [message]="'Are you sure you want to log out of your session?'" [btnText]="'Logout'" [btnClass]="'btn-danger'">
+  </app-confirm-modal>
+</div>
+}

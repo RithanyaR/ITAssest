@@ -1,0 +1,51 @@
+<div class="login-wrapper">
+  <div class="login-card">
+    <div class="brand-header">
+      <div class="logo-circle">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+        </svg>
+      </div>
+      <h2>Corporate Portal</h2>
+      <p>Select your role to access the workspace</p>
+    </div>
+
+    <!-- Error Alert -->
+    <div *ngIf="errorMessage" class="alert alert-danger mb-4 shake" role="alert"
+      style="font-size: 0.9rem; border-radius: 8px;">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      {{ errorMessage }}
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="login()" novalidate>
+      <div class="form-group">
+        <label>Email Address <span class="text-danger">*</span></label>
+        <input class="form-control" formControlName="email" type="email" placeholder="name@company.com"
+          (input)="onInputChange()"
+          [class.is-invalid]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">
+        <div class="invalid-feedback" *ngIf="loginForm.get('email')?.touched && loginForm.get('email')?.invalid">
+          <span *ngIf="loginForm.get('email')?.errors?.['required']">Email is required</span>
+          <span *ngIf="loginForm.get('email')?.errors?.['email']">Please enter a valid email</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Password <span class="text-danger">*</span></label>
+        <input class="form-control" formControlName="password" type="password" placeholder="Enter Password"
+          autocomplete="new-password" (input)="onInputChange()"
+          [class.is-invalid]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid">
+        <div class="invalid-feedback" *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.invalid">
+          <span *ngIf="loginForm.get('password')?.errors?.['required']">Password is required</span>
+          <span *ngIf="loginForm.get('password')?.errors?.['minlength']">Minimum 4 characters</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 d-flex align-items-center justify-content-center"
+        [disabled]="loading">
+        <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        {{ loading ? 'Signing In...' : 'Confirm & Sign In' }}
+      </button>
+    </form>
+  </div>
+</div>

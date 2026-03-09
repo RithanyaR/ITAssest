@@ -1,0 +1,134 @@
+<div class="container-fluid mt-4 animate-fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-0">Software Maintenance & Audit Hub</h2>
+            <p class="text-muted small">Global reconciliation of system-software mappings and license veracity</p>
+        </div>
+        <div class="d-flex gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm" (click)="exportToCsv()"
+                    [disabled]="isLoading">
+                    <i class="bi bi-download me-1"></i> Export Audit
+                </button>
+                <button *ngIf="token.isAdmin()" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm"
+                    (click)="reconcileLicenses()" [disabled]="isLoading">
+                    <i class="bi bi-magic me-1"></i> Auto-Reconcile
+                </button>
+                <button class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm" (click)="loadAuditData()"
+                    [disabled]="isLoading">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                </button>
+            </div>
+            <div class="badge bg-primary text-white px-3 py-2 rounded-pill border">Audit Mode: ACTIVE</div>
+        </div>
+    </div>
+
+    <!-- AUDIT FILTERS -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-3 d-flex align-items-center gap-3">
+            <div class="input-group flex-grow-1" style="max-width: 400px;">
+                <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control border-start-0 ps-0"
+                    placeholder="Search Asset, Software, or User..." [(ngModel)]="searchTerm" (keyup)="onSearch()">
+            </div>
+
+            <div class="btn-group btn-group-sm rounded-pill p-1 bg-light border">
+                <button class="btn rounded-pill border-0 px-3" [class.btn-primary]="filterType === 'all'"
+                    (click)="onFilterChange('all')">All Installs</button>
+                <button class="btn rounded-pill border-0 px-3" [class.btn-danger]="filterType === 'unlicensed'"
+                    (click)="onFilterChange('unlicensed')">Unlicensed Only</button>
+                <button class="btn rounded-pill border-0 px-3" [class.btn-danger]="filterType === 'prohibited'"
+                    (click)="onFilterChange('prohibited')">Prohibited Apps</button>
+            </div>
+
+            <div class="ms-auto d-flex gap-4 me-3">
+                <div class="text-center">
+                    <div class="x-small text-muted uppercase fw-bold">Audit Records</div>
+                    <div class="fw-bold text-primary">{{ filteredRecords.length }}</div>
+                </div>
+                <div class="text-center">
+                    <div class="x-small text-muted uppercase fw-bold text-danger">License Risks</div>
+                    <div class="fw-bold text-danger">{{ getUnlicensedCount() }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIT TABLE -->
+    <div class="card border-0 shadow-sm overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr class="x-small text-muted uppercase fw-bold">
+                        <th class="ps-4">Asset Identity</th>
+                        <th>Software Resource</th>
+                        <th>Veracity Status</th>
+                        <th>License / Security Details</th>
+                        <th class="text-end">Last Reconciled</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let r of filteredRecords" class="audit-card"
+                        [ngClass]="{'status-unlicensed': r.licenseStatus === 'Unlicensed', 'status-licensed': r.licenseStatus !== 'Unlicensed', 'status-prohibited': r.isProhibited}">
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">{{ r.assetTag }}</div>
+                            <div class="x-small text-muted">{{ r.assetType }} | User: {{ r.assignedTo }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-primary">{{ r.softwareName }}</div>
+                            <div class="x-small text-muted">Version: {{ r.version }}</div>
+                        </td>
+                        <td>
+                            <span class="badge rounded-pill px-3 py-2"
+                                [ngClass]="r.licenseStatus !== 'Unlicensed' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
+                                <i class="bi"
+                                    [ngClass]="r.licenseStatus !== 'Unlicensed' ? 'bi-patch-check-fill' : 'bi-shield-slash-fill'"></i>
+                                {{ r.licenseStatus }}
+                            </span>
+                            <span *ngIf="r.isProhibited" class="badge bg-black text-white rounded-pill px-3 py-2 ms-2">
+                                <i class="bi bi-shield-lock-fill me-1"></i>PROHIBITED
+                            </span>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <code class="text-indigo bg-light px-2 py-1 rounded small">{{ r.licenseKey }}</code>
+                                <span *ngIf="r.expiryDate" class="x-small text-muted">
+                                    Expires: {{ r.expiryDate | date:'mediumDate' }}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            <div class="small fw-medium">{{ r.installationDate | date:'medium' }}</div>
+                        </td>
+                        <td class="text-end pe-4">
+                            <button *ngIf="r.licenseStatus === 'Unlicensed' || r.isProhibited"
+                                class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                (click)="reclaimInstallation(r.installationId)">
+                                <i class="bi bi-shield-x me-1"></i> Reclaim
+                            </button>
+                            <span *ngIf="r.licenseStatus !== 'Unlicensed' && !r.isProhibited"
+                                class="text-success x-small fw-bold">
+                                <i class="bi bi-check-circle-fill"></i> COMPLIANT
+                            </span>
+                        </td>
+                    </tr>
+                    <tr *ngIf="isLoading">
+                        <td colspan="5" class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status"></div>
+                            <div class="mt-2 text-muted uppercase x-small">Reconciling global software repository...
+                            </div>
+                        </td>
+                    </tr>
+                    <tr *ngIf="!isLoading && filteredRecords.length === 0">
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="bi bi-search display-1 d-block mb-3 opacity-25"></i>
+                            No audit records match your filters.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,32 @@
+<div class="landing-page">
+    <div class="overlay"></div>
+
+    <div class="container content">
+        <header class="text-center mb-5 fade-in">
+            <h1 class="display-3 fw-bold text-white mb-2">IT Asset Governance</h1>
+            <p class="lead text-white-50">Select your workspace to get started</p>
+        </header>
+
+        <div class="row g-4 justify-content-center role-grid">
+            <div class="col-md-6 col-lg-3" *ngFor="let role of roles; let i = index">
+                <div class="role-card" [style.animation-delay]="i * 0.1 + 's'" (click)="selectRole(role.id)">
+                    <div class="card-icon" [style.background]="role.color">
+                        <i class="bi" [ngClass]="role.icon"></i>
+                    </div>
+                    <div class="card-body">
+                        <h3 class="role-title">{{ role.title }}</h3>
+                        <p class="role-description">{{ role.description }}</p>
+                        <button class="btn-enter">
+                            <span>Enter Workspace</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="text-center mt-5 text-white-50 fade-in-up">
+            <p>&copy; 2026 Enterprise IT Management System. All rights reserved.</p>
+        </footer>
+    </div>
+</div>

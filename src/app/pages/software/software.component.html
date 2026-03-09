@@ -1,0 +1,584 @@
+<div class="container mt-4 fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+      @if (token.isAdmin()) { Software Master & License Pool }
+      @else if (token.isManager()) { Team Software Compliance }
+      @else if (token.isEmployee()) { My Installed Software }
+      @else { Software Inventory }
+    </h2>
+    <div class="d-flex gap-2">
+      @if (token.isAdmin() || token.isManager()) {
+      <button class="btn btn-outline-info shadow-sm" routerLink="/software/licenses">📊 License Seat Dashboard</button>
+      }
+      @if (token.isAdmin()) {
+      <button class="btn btn-primary shadow-sm" (click)="showAddModal = true">+ Provision New Software</button>
+      }
+    </div>
+  </div>
+
+  <!-- GOVERNANCE RADAR (ADMIN ONLY) -->
+  @if (token.isAdmin() && (complianceRisks || optimizationReports)) {
+  <div class="row g-4 mb-4">
+    <!-- Compliance Radar -->
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100 p-4">
+        <div class="d-flex align-items-center mb-3">
+          <div class="p-2 bg-danger-subtle rounded text-danger me-3"><i class="bi bi-radar"></i></div>
+          <h5 class="fw-bold m-0 text-dark">Compliance Radar</h5>
+        </div>
+        <div class="small fw-bold text-muted text-uppercase mb-3 ls-1">Risk Exposure</div>
+        <div class="list-group list-group-flush">
+          <div *ngFor="let batch of complianceRisks?.expiringBatches"
+            class="list-group-item px-0 py-2 bg-transparent border-dashed d-flex justify-content-between x-small fw-bold">
+            <span class="text-dark">{{ batch.softwareName }}</span>
+            <span class="text-danger">Expires {{ batch.expiryDate | date:'shortDate' }}</span>
+          </div>
+          <div *ngFor="let s of complianceRisks?.lowCapacity"
+            class="list-group-item px-0 py-2 bg-transparent border-dashed d-flex justify-content-between x-small fw-bold">
+            <span class="text-dark">{{ s.softwareName }}</span>
+            <span class="text-warning">{{ s.usage }}% Capacity</span>
+          </div>
+          <div *ngIf="complianceRisks?.expiringBatches?.length === 0 && complianceRisks?.lowCapacity?.length === 0"
+            class="py-3 text-center text-muted x-small">No immediate compliance risks detected.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- License Inventory Overview -->
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100 p-4" [style.border-left]="'4px solid var(--primary)'">
+        <div class="d-flex align-items-center mb-3">
+          <div class="p-2 bg-primary-subtle rounded text-primary me-3"><i class="bi bi-box-seam-fill"></i></div>
+          <h5 class="fw-bold m-0 text-dark">License Inventory</h5>
+        </div>
+        <div class="d-flex justify-content-between align-items-end mb-3">
+          <div>
+            <div class="small fw-bold text-muted text-uppercase ls-1">Total Purchased Seats</div>
+            <div class="display-6 fw-bold text-dark">{{ totalPurchased | number }}</div>
+          </div>
+          <div class="text-end">
+            <div class="small fw-bold text-muted text-uppercase">Utilization</div>
+            <span class="badge fs-6"
+              [ngClass]="utilizationRate > 90 ? 'bg-danger' : (utilizationRate > 70 ? 'bg-warning text-dark' : 'bg-success')">
+              {{ utilizationRate | number:'1.0-1' }}%
+            </span>
+          </div>
+        </div>
+
+        <div class="progress" style="height: 8px;">
+          <div class="progress-bar bg-primary" role="progressbar" [style.width.%]="utilizationRate"></div>
+        </div>
+        <div class="mt-2 d-flex justify-content-between x-small text-muted">
+          <span>{{ totalAssigned }} Assigned</span>
+          <span>{{ totalPurchased - totalAssigned }} Available</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Loading State -->
+  @if (isLoading) {
+  <div class="col-12 text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <div class="mt-2 text-muted">Retrieving software inventory...</div>
+  </div>
+  }
+
+  <!-- List -->
+  <div class="grid-3" *ngIf="!isLoading">
+    @for (s of softwares; track s.softwareId) {
+    <div class="card software-card h-100 shadow-sm border-0" [class.prohibited-border]="s.isProhibited">
+      <div class="glass-overlay" *ngIf="!s.isProhibited"></div>
+      <div class="card-body d-flex flex-column p-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div class="flex-grow-1">
+            <h5 class="card-title mb-1">{{ s.softwareName }}</h5>
+            <div class="d-flex gap-2 align-items-center flex-wrap pt-1">
+              <span class="vendor-text">{{ s.vendor }}</span>
+              <span class="badge bg-light text-dark border x-small fw-bold px-2">{{ s.version }}</span>
+
+              <!-- Standardized Asset Master Badge Style -->
+              <span *ngIf="s.isBaseline"
+                class="badge rounded-pill bg-indigo-subtle text-indigo border border-indigo-subtle px-2">Baseline</span>
+              <span *ngIf="!s.isBaseline && (s.licenseType === 'Freeware' || s.licenseType === 'Open Source')"
+                class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2">Free</span>
+              <span *ngIf="!s.isBaseline && s.licenseType !== 'Freeware' && s.licenseType !== 'Open Source'"
+                class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2">Paid</span>
+            </div>
+          </div>
+
+          <div class="seats-container">
+            <div class="seats-value" [class.text-danger]="!s.isCompliant" [class.text-success]="s.isCompliant">
+              <span
+                *ngIf="s.isBaseline || s.licenseType === 'OEM' || s.licenseType === 'Freeware' || s.licenseType === 'Open Source'">∞</span>
+              <span
+                *ngIf="!s.isBaseline && s.licenseType !== 'OEM' && s.licenseType !== 'Freeware' && s.licenseType !== 'Open Source'">{{
+                s.usedLicenses }}<small class="text-muted mx-1">/</small>{{ s.totalLicenses }}</span>
+            </div>
+            <div class="seats-label">Seats</div>
+          </div>
+        </div>
+
+        <div *ngIf="s.isProhibited"
+          class="alert alert-danger py-1 px-3 x-small mb-0 mt-2 border-0 shadow-sm d-flex align-items-center">
+          <i class="bi bi-shield-slash-fill me-2 fs-6"></i>
+          <span class="fw-bold text-uppercase letter-spacing-1">Prohibited Application</span>
+        </div>
+
+        <div class="progress mt-3" style="height: 6px;">
+          <div class="progress-bar" [ngClass]="s.isCompliant ? 'bg-primary' : 'bg-danger'" role="progressbar"
+            [style.width.%]="(s.isBaseline || s.licenseType === 'OEM' || s.licenseType === 'Freeware' || s.licenseType === 'Open Source') ? 100 : (s.usedLicenses/s.totalLicenses)*100">
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top d-flex gap-2">
+          @if (token.isEmployee()) {
+          <div class="w-100 d-flex align-items-center justify-content-center bg-light rounded-pill py-2 border">
+            <i class="bi bi-check2-circle text-success me-2"></i>
+            <span class="x-small fw-bold text-success text-uppercase">Active Entitlement</span>
+          </div>
+          } @else {
+          <button class="btn btn-primary flex-grow-1 shadow-sm fw-bold text-uppercase x-small"
+            (click)="manageSoftware(s)" style="letter-spacing: 0.5px;">
+            <i class="bi bi-shield-lock-fill me-2"></i>Governance
+          </button>
+          @if (token.isAdmin()) {
+          <button class="btn btn-outline-secondary px-2" (click)="editSoftware(s)" title="Edit">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+          <button class="btn btn-outline-danger px-2" (click)="confirmDeleteSoftware(s.softwareId)" title="Delete">
+            <i class="bi bi-trash3-fill"></i>
+          </button>
+          }
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <!-- Ad-hoc / Other Request Card -->
+    @if (token.isEmployee()) {
+    <div
+      class="card h-100 shadow-sm border-0 border-dashed bg-light hover-shadow text-center d-flex align-items-center justify-content-center p-4"
+      (click)="openOtherRequestModal()" style="cursor: pointer; min-height: 200px;">
+      <div class="card-body">
+        <div class="display-6 text-muted mb-3"><i class="bi bi-plus-circle-dotted"></i></div>
+        <h5 class="fw-bold text-dark">Other / Manual Request</h5>
+        <p class="x-small text-muted px-3">Can't find what you need? Request a custom tool for IT review.</p>
+        <button class="btn btn-sm btn-outline-primary rounded-pill px-4 fw-bold">REQUEST CUSTOM</button>
+      </div>
+    </div>
+    }
+
+    @if (token.isEmployee() && softwares.length === 0) {
+    <div class="col-12 text-center py-5">
+      <div class="mb-3 text-muted">No personal software assigned yet.</div>
+
+    </div>
+    }
+  </div>
+
+  <!-- Manage Installations Modal -->
+  @if (showManageModal && selectedSoftware) {
+  <div class="modal-backdrop show"></div>
+  <div class="modal d-block" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-dark text-white border-0 py-3">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-shield-check me-2"></i>Governance Control: {{ selectedSoftware.softwareName }}
+          </h5>
+          <div class="ms-auto d-flex gap-2">
+            @if (token.isAdmin()) {
+            <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold"
+              (click)="openQuickInstallModal(selectedSoftware)">
+              <i class="bi bi-download me-1"></i>DEPLOY TO SYSTEM
+            </button>
+            }
+            <button type="button" class="btn-close btn-close-white" (click)="showManageModal = false"></button>
+          </div>
+        </div>
+        <div class="modal-body p-4 bg-light">
+
+          <div class="row g-4">
+            <!-- Left Column: License Batches & ROI -->
+            <div class="col-md-5">
+              <div class="card border-0 shadow-sm h-100 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="fw-bold m-0 text-primary">License Batches (Inventory)</h6>
+                  @if (token.isAdmin()) {
+                  <button class="btn btn-xs btn-primary rounded-pill x-small fw-bold" (click)="openAddBatchModal()">+
+                    NEW BATCH</button>
+                  }
+                </div>
+                <div class="list-group list-group-flush">
+                  <div *ngFor="let b of licenseBatches" class="list-group-item px-0 py-3 border-bottom">
+                    <div class="d-flex justify-content-between align-items-start">
+                      <div>
+                        <div class="small fw-bold">{{ b.totalLicenses }} {{ b.licenseType }} Seats</div>
+                        <div class="x-small text-muted">ID: #{{ b.licenseId }} | Batch Expiry: {{ (b.expiryDate |
+                          date:'mediumDate') || 'Never' }}</div>
+                      </div>
+                      <div class="text-end">
+                        <div class="small fw-bold text-dark">{{ b.purchaseCost | currency }}</div>
+                        <div class="badge px-2 rounded-pill"
+                          [ngClass]="b.status === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
+                          {{ b.status }}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mt-4 p-3 bg-soft-primary rounded">
+                  <div class="text-muted x-small uppercase fw-bold mb-1">Total Lifecycle Spend</div>
+                  <div class="h4 fw-bold mb-0 text-primary">{{ selectedSoftware.totalSpend | currency }}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Active Installations -->
+            <div class="col-md-7">
+              <div class="card border-0 shadow-sm h-100 p-4">
+                <h6 class="fw-bold mb-3 text-dark">Active System Installations</h6>
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle">
+                    <thead class="bg-light-subtle">
+                      <tr class="x-small text-muted text-uppercase">
+                        <th>Asset / Employee</th>
+                        <th>Installed</th>
+                        <th class="text-end">Lifecycle</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let inst of selectedInstallations">
+                        <td>
+                          <div class="fw-bold small">{{ inst.assetTag }}</div>
+                          <div class="x-small text-muted">{{ inst.assignedToName }}</div>
+                        </td>
+                        <td class="small text-muted">{{ inst.installedDate | date:'shortDate' }}</td>
+                        <td class="text-end">
+                          @if (token.isAdmin()) {
+                          <button class="btn btn-xs btn-outline-danger rounded-pill x-small fw-bold border-0"
+                            (click)="reclaimSeat(inst.installationId)">
+                            RECLAIM SEAT
+                          </button>
+                          } @else {
+                          <span class="badge bg-light text-muted x-small">Active</span>
+                          }
+                        </td>
+                      </tr>
+                      <tr *ngIf="selectedInstallations.length === 0">
+                        <td colspan="3" class="text-center py-5 text-muted small">No active installations.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer border-0 p-4 pt-0 bg-light">
+          <button type="button" class="btn btn-secondary rounded-pill px-4 fw-bold shadow-sm"
+            (click)="showManageModal = false">Close Controls</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Add License Batch Modal -->
+  @if (showBatchModal) {
+  <div class="modal-backdrop show" style="z-index: 1060;"></div>
+  <div class="modal d-block" tabindex="-1" style="z-index: 1061;">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-dark text-white border-0">
+          <h5 class="modal-title fw-bold">Add License Purchase</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="showBatchModal = false"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Total Seats Purchased</label>
+            <input type="number" class="form-control" [(ngModel)]="batchModel.totalLicenses">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Purchase Cost (Total)</label>
+            <input type="number" class="form-control" [(ngModel)]="batchModel.purchaseCost">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Batch Expiry Date</label>
+            <input type="date" class="form-control" [(ngModel)]="batchModel.expiryDate">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Invoice Number</label>
+            <input class="form-control" [(ngModel)]="batchModel.invoiceNumber">
+          </div>
+        </div>
+        <div class="modal-footer border-0 p-4 pt-0">
+          <button type="button" class="btn btn-light rounded-pill px-4" (click)="showBatchModal = false">Cancel</button>
+          <button type="button" class="btn btn-primary rounded-pill px-4" (click)="saveLicenseBatch()">Add
+            Batch</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  @if (showAddModal) {
+  <div class="modal-backdrop show"></div>
+  <div class="modal d-block" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title">{{ isEditMode ? 'Update Software Profile' : 'Provision New Software Asset' }}</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="cancelEdit()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Software Name</label>
+            <input class="form-control" placeholder="e.g. Adobe Creative Cloud" [(ngModel)]="newSoftware.softwareName">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Version</label>
+            <input class="form-control" placeholder="e.g. 2024.1.2" [(ngModel)]="newSoftware.version">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold">Publisher / Vendor</label>
+            <input class="form-control" placeholder="e.g. Adobe Systems" [(ngModel)]="newSoftware.vendor"
+              (keydown)="enforceTextOnly($event)">
+          </div>
+          <div class="row g-2">
+            <div class="col-md-12">
+              <label class="form-label small fw-bold text-primary">System Requirements</label>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label x-small">Min CPU</label>
+              <input class="form-control form-control-sm" placeholder="e.g. 2 Cores" [(ngModel)]="newSoftware.minCPU">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label x-small">Min RAM (GB)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newSoftware.minRAM_GB"
+                (keydown)="preventCharacterInput($event)">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label x-small">Min Disk (GB)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newSoftware.minStorage_GB"
+                (keydown)="preventCharacterInput($event)">
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="form-label small fw-bold">License Model</label>
+            <div class="d-flex flex-wrap gap-3">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="licType" id="userLic" value="User"
+                  [(ngModel)]="newSoftware.licenseType">
+                <label class="form-check-label small" for="userLic">User-Based</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="licType" id="deviceLic" value="Device"
+                  [(ngModel)]="newSoftware.licenseType">
+                <label class="form-check-label small" for="deviceLic">Device-Based</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="licType" id="freeLic" value="Freeware"
+                  [(ngModel)]="newSoftware.licenseType">
+                <label class="form-check-label small fw-bold text-success" for="freeLic">Freeware</label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="licType" id="osLic" value="Open Source"
+                  [(ngModel)]="newSoftware.licenseType">
+                <label class="form-check-label small fw-bold text-success" for="osLic">Open Source</label>
+              </div>
+            </div>
+          </div>
+          <div class="row g-2 mt-2"
+            *ngIf="newSoftware.licenseType !== 'Freeware' && newSoftware.licenseType !== 'Open Source'">
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Initial Seats / Licenses</label>
+              <input type="number" class="form-control" [(ngModel)]="newSoftware.initialTotalSeats"
+                (keydown)="preventCharacterInput($event)">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Purchase Cost (Total Amount)</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" class="form-control" [(ngModel)]="newSoftware.initialPurchaseCost"
+                  (keydown)="preventCharacterInput($event)">
+              </div>
+            </div>
+          </div>
+          <div class="mb-3" *ngIf="newSoftware.licenseType !== 'Freeware' && newSoftware.licenseType !== 'Open Source'">
+            <label class="form-label small fw-bold">Master License Key (Optional)</label>
+            <input class="form-control" placeholder="XXXXX-XXXXX-XXXXX" [(ngModel)]="newSoftware.licenseKey">
+          </div>
+          <div class="row g-2 mt-2">
+            <div class="col-md-4 border-end">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="isBaseline" [(ngModel)]="newSoftware.isBaseline">
+                <label class="form-check-label fw-bold text-primary small" for="isBaseline">Inbuilt Baseline</label>
+              </div>
+            </div>
+            <div class="col-md-4 border-end">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="isProhibited"
+                  [(ngModel)]="newSoftware.isProhibited">
+                <label class="form-check-label fw-bold text-danger small" for="isProhibited">Prohibited App</label>
+              </div>
+            </div>
+            <div class="col-md-6 ps-3"
+              *ngIf="newSoftware.licenseType !== 'Freeware' && newSoftware.licenseType !== 'Open Source'">
+              <label class="form-label x-small fw-bold">Usage Alert Threshold (%)</label>
+              <input type="number" class="form-control form-control-sm" [(ngModel)]="newSoftware.usageThreshold"
+                (keydown)="preventCharacterInput($event)">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+          <button type="button" class="btn btn-primary px-4" (click)="saveSoftware()" [disabled]="isSubmitting">
+            <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-2" role="status"
+              aria-hidden="true"></span>
+            {{ isEditMode ? 'Update Master Record' : 'Save & Add to Master' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+  <app-confirm-modal (confirm)="onConfirmDelete()"></app-confirm-modal>
+
+  <!-- Other / Manual Request Modal -->
+  @if (showOtherRequestModal) {
+  <div class="modal-backdrop show"></div>
+  <div class="modal d-block" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg p-3">
+        <div class="modal-body text-center">
+          <div class="display-5 text-primary mb-3"><i class="bi bi-patch-question"></i></div>
+          <h4 class="fw-bold">Request Other Software</h4>
+          <p class="text-muted small px-4">Enter the name of the software you need. IT will review it for security and
+            compatibility.</p>
+
+          <div class="mt-4 text-start">
+            <label class="form-label x-small fw-bold text-uppercase">Software Name / Title</label>
+            <input class="form-control form-control-lg border-primary rounded-pill px-4"
+              placeholder="e.g. Notepad++, 7-Zip, etc." [(ngModel)]="customSoftwareName">
+          </div>
+
+          <div class="d-grid gap-2 mt-4">
+            <button class="btn btn-primary btn-lg rounded-pill fw-bold" [disabled]="!customSoftwareName || isSubmitting"
+              (click)="submitOtherRequest()">
+              <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-2"></span>
+              Submit for IT Review
+            </button>
+            <button class="btn btn-link text-muted x-small" (click)="showOtherRequestModal = false">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Admin Quick Install Modal -->
+  @if (showQuickInstallModal) {
+  <div class="modal-backdrop show" style="z-index: 1070;"></div>
+  <div class="modal d-block" tabindex="-1" style="z-index: 1071;">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-dark text-white border-0">
+          <h5 class="modal-title fw-bold">Provision {{ selectedSoftwareForInstall?.softwareName }}</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="showQuickInstallModal = false"></button>
+        </div>
+        <div class="modal-body p-4 bg-light">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <p class="text-muted small m-0">Select an active workstation or assigned system to push this installation.
+            </p>
+            <div class="position-relative" style="width: 250px;">
+              <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+              <input type="text" class="form-control form-control-sm border-primary rounded-pill ps-5"
+                placeholder="Find Employee or Tag..." [(ngModel)]="assetSearch">
+            </div>
+          </div>
+
+          <div class="table-responsive rounded shadow-sm bg-white" style="max-height: 400px;">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="bg-light sticky-top">
+                <tr class="x-small text-muted text-uppercase">
+                  <th class="ps-4">Asset Tag / Type</th>
+                  <th>Assigned Employee</th>
+                  <th>Specs</th>
+                  <th class="text-end pe-4">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let asset of filteredAssets">
+                  <td>
+                    <div class="small fw-bold">{{ asset.assetTag }}</div>
+                    @if (asset.assetType === 'Server') {
+                    <div class="badge bg-indigo-subtle text-indigo x-small">INFRASTRUCTURE</div>
+                    } @else {
+                    <div class="x-small text-muted">{{ asset.assetType }}</div>
+                    }
+                  </td>
+                  <td>
+                    <div class="fw-bold small" [class.text-primary]="asset.assignedToUserId">
+                      {{ asset.assignedToName || 'Available' }}
+                      @if (asset.assetType === 'Server') {
+                      <span class="badge bg-dark text-white x-small ms-1">Technical Owner</span>
+                      }
+                    </div>
+                    <div class="x-small">
+                      <span class="badge x-small py-0 px-1 border" [ngClass]="{
+                        'bg-primary-subtle text-primary border-primary-subtle': asset.status === 'Assigned',
+                        'bg-info-subtle text-info-emphasis border-info-subtle': asset.status === 'Deployed'
+                      }">{{ asset.status }}</span>
+                    </div>
+                  </td>
+                  <td class="small text-muted">
+                    {{ asset.raM_GB }}GB / {{ asset.cpu || 'N/A' }}
+                  </td>
+                  <td class="text-end pe-4">
+                    @if (installedAssetIds.has(asset.assetId)) {
+                    <span class="badge bg-secondary-subtle text-secondary border px-3 py-2 rounded-pill small fw-bold">
+                      <i class="bi bi-check-circle-fill me-1"></i> Already Installed
+                    </span>
+                    } @else {
+                    <button class="btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-sm"
+                      (click)="confirmQuickInstall(asset.assetId)" [disabled]="isInstalling">
+                      PUSH INSTALL
+                    </button>
+                    }
+                  </td>
+                </tr>
+                <tr *ngIf="filteredAssets.length === 0">
+                  <td colspan="4" class="text-center py-4 text-muted small">No matching assets found. Try a different
+                    name or tag.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer border-0 p-4 pt-0 bg-light">
+          <button type="button" class="btn btn-secondary rounded-pill px-4"
+            (click)="showQuickInstallModal = false">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>
+
+<style>
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .hover-shadow:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15) !important;
+    transition: all 0.3s ease;
+  }
+</style>

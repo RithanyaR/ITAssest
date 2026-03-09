@@ -1,0 +1,121 @@
+<div class="container mt-4 fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-0">System Audit Logs</h2>
+            <p class="text-muted small mb-0">Tracking administrative actions and resource transitions</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-dark shadow-sm" (click)="exportToCsv()"
+                [disabled]="isLoading || filteredLogs.length === 0">
+                <i class="bi bi-download me-2"></i>Export Logs
+            </button>
+            <button class="btn btn-outline-primary shadow-sm" (click)="loadLogs()" [disabled]="isLoading">
+                <i class="bi bi-arrow-clockwise me-2"></i>Refresh Logs
+            </button>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4 p-3 bg-light">
+        <div class="row g-2">
+            <div class="col-md-7">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" class="form-control border-start-0" placeholder="Search activity or user..."
+                        [(ngModel)]="searchTerm" (input)="applyFilter()">
+                </div>
+            </div>
+            <div class="col-md-5">
+                <select class="form-select" [(ngModel)]="resourceFilter" (change)="applyFilter()">
+                    <option value="">-- All Resources --</option>
+                    <option value="Asset">Assets</option>
+                    <option value="User">Users</option>
+                    <option value="Software">Software</option>
+                    <option value="SoftwareRequest">Software Requests</option>
+                    <option value="Department">Departments</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm overflow-hidden table-scroll-container" style="max-height: 700px;">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-dark text-white">
+                    <tr>
+                        <th class="ps-4 py-3" style="width: 200px;">Timestamp</th>
+                        <th style="width: 150px;">Initiator</th>
+                        <th style="width: 120px;">Action</th>
+                        <th style="width: 120px;">Resource</th>
+                        <th>Activity Details</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white">
+                    @if (isLoading) {
+                    <tr>
+                        <td colspan="5" class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status"></div>
+                            <div class="mt-2 text-muted">Retrieving system history...</div>
+                        </td>
+                    </tr>
+                    } @else if (filteredLogs.length === 0) {
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            No matching audit records found for your search/filter criteria.
+                        </td>
+                    </tr>
+                    } @else {
+                    <tr *ngFor="let log of filteredLogs" class="fade-in border-bottom">
+                        <td class="ps-4">
+                            <div class="fw-bold">{{ log.timestamp | date:'medium' }}</div>
+                            <div class="text-muted x-small">{{ log.timestamp | date:'z' }}</div>
+                        </td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="rounded-circle bg-light p-2 me-2">
+                                    <i class="bi bi-person-badge text-primary"></i>
+                                </div>
+                                <span class="fw-medium small">{{ log.userName }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge w-75 py-2" [ngClass]="getActionClass(log.action)">
+                                {{ log.action }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="text-muted fw-bold small text-uppercase">[{{ log.resource }}]</span>
+                        </td>
+                        <td class="pe-4">
+                            <div class="bg-light p-2 rounded small border-start border-4" [ngClass]="{
+                     'border-success': log.action?.includes('Created'),
+                     'border-info': log.action?.includes('Updated') || log.action?.includes('Assigned'),
+                     'border-danger': log.action?.includes('Deleted') || log.action?.includes('Exit')
+                   }">
+                                {{ log.details }}
+                            </div>
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-soft-info {
+        background-color: rgba(13, 202, 240, 0.1);
+    }
+
+    .bg-soft-success {
+        background-color: rgba(25, 135, 84, 0.1);
+    }
+
+    .bg-soft-danger {
+        background-color: rgba(220, 53, 69, 0.1);
+    }
+
+    .x-small {
+        font-size: 0.7rem;
+    }
+</style>

@@ -1,0 +1,420 @@
+<div class="dashboard-container">
+
+  <!-- ADMIN DASHBOARD -->
+  @if (role === 'admin') {
+  <div class="role-view admin-view">
+    <h2 class="section-title">Admin Overview</h2>
+
+    <div class="stats-grid">
+      <div class="stat-card" (click)="go('/assets')">
+        <div class="stat-icon assets-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <h3>Total Assets</h3>
+          <p class="stat-value">{{ totalAssets }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card" (click)="go('/assets')">
+        <div class="stat-icon assigned-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <h3>Assigned</h3>
+          <p class="stat-value">{{ assignedAssets }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card text-success" (click)="go('/assets')">
+        <div class="stat-icon available-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <h3>Available</h3>
+          <p class="stat-value">{{ availableAssets }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card text-warning" (click)="go('/software')">
+        <div class="stat-icon licenses-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <h3>Licenses Used</h3>
+          <p class="stat-value">{{ licensesUsed }} / {{ totalLicenses }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions Row -->
+    <h3 class="section-subtitle">Quick Actions</h3>
+    <div class="actions-grid">
+      <button class="action-btn" (click)="go('/assets')">+ Add New Asset</button>
+      <button class="action-btn" (click)="go('/software')">+ Purchase License</button>
+      <button class="action-btn" (click)="go('/users')">+ Onboard User</button>
+    </div>
+    <!-- Recent Activity Widget -->
+    <h3 class="section-subtitle mt-4">Recent Activity</h3>
+    <div class="card border-0 shadow-sm table-scroll-container" style="max-height: 400px;">
+      <div class="list-group list-group-flush">
+        @for (log of recentLogs; track log.auditLogId) {
+        <div class="list-group-item d-flex align-items-center py-3">
+          <div class="me-3">
+            <span class="badge rounded-pill" [ngClass]="{
+                  'bg-success': log.action?.includes('Created') || log.action?.includes('Onboard'),
+                  'bg-info': log.action?.includes('Updated') || log.action?.includes('Assign'),
+                  'bg-danger': log.action?.includes('Deleted') || log.action?.includes('Exit'),
+                  'bg-warning text-dark': !log.action?.includes('Created') && !log.action?.includes('Updated') && !log.action?.includes('Assign') && !log.action?.includes('Deleted') && !log.action?.includes('Exit')
+                }">
+              {{ log.action }}
+            </span>
+          </div>
+          <div class="flex-grow-1">
+            <div class="fw-bold small">{{ log.details }}</div>
+            <div class="text-muted x-small">
+              <i class="bi bi-person me-1"></i>{{ log.userName || 'System' }} &bull; {{ log.timestamp | date:'short' }}
+            </div>
+          </div>
+        </div>
+        }
+        @if (recentLogs.length === 0) {
+        <div class="p-4 text-center text-muted">No recent activity found.</div>
+        }
+      </div>
+      <div class="card-footer bg-white text-center border-0 p-2">
+        <a href="javascript:void(0)" class="text-decoration-none small fw-bold" (click)="go('/audit')">View Full Audit
+          History</a>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- MANAGER DASHBOARD -->
+  @if (role === 'manager') {
+  <div class="role-view manager-view">
+    <h2 class="section-title">Department Overview</h2>
+
+    <div class="alert-box info-alert">
+      <h4 class="alert-title">Compliance Status: Good</h4>
+      <p>All devices in your department are compliant with software policies.</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card" (click)="go('/team-assets')">
+        <div class="stat-info">
+          <h3>Team Devices</h3>
+          <p class="stat-value">12</p>
+        </div>
+      </div>
+      <div class="stat-card" (click)="go('/team-assets')">
+        <div class="stat-info">
+          <h3>Software Requests</h3>
+          <p class="stat-value">2 Pending</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- EMPLOYEE DASHBOARD/WORKSPACE -->
+  @if (role === 'employee' && userInfo) {
+  <div class="role-view employee-view animate-fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="section-title mb-0">My Workspace</h2>
+      <button class="btn btn-primary shadow-sm" (click)="go('/software-install')">
+        <i class="bi bi-cart-plus me-2"></i>Request Software
+      </button>
+    </div>
+
+    <!-- 1. Digital Identity Card -->
+    <div
+      class="card border-0 shadow-sm mb-4 bg-gradient-primary-to-secondary text-white position-relative overflow-hidden">
+      <!-- Decorative background circles -->
+      <div class="position-absolute top-0 end-0 opacity-10" style="margin-top: -20px; margin-right: -20px;">
+        <i class="bi bi-person-badge" style="font-size: 15rem;"></i>
+      </div>
+
+      <div class="card-body p-4 position-relative" style="z-index: 1;">
+        <div class="d-flex align-items-center">
+          <div class="avatar-circle bg-white text-primary me-4 shadow">
+            <span class="fs-1 fw-bold">{{ userInfo.fullName.charAt(0) }}</span>
+          </div>
+          <div>
+            <h3 class="mb-1 fw-bold">{{ userInfo.fullName }}</h3>
+            <div class="opacity-75 mb-2">{{ userInfo.role }} &bull; {{ userInfo.email }}</div>
+            <div class="d-flex gap-3 text-white-50 small">
+              <span class="d-flex align-items-center"><i class="bi bi-building me-1"></i> {{ userInfo.departmentName
+                }}</span>
+              <span class="d-flex align-items-center"><i class="bi bi-person-check me-1"></i> Reports to: {{
+                userInfo.managerName }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- 2. Asset Custody Wallet -->
+      <div class="col-lg-7">
+        <h4 class="section-subtitle mb-3"><i class="bi bi-laptop me-2"></i>My Assigned Devices</h4>
+
+        <div class="row g-3">
+          @for (asset of myAssets; track asset.assetId) {
+          <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm asset-card-hover">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                  <div class="icon-square bg-light text-primary rounded p-2">
+                    <i class="bi" [ngClass]="asset.assetType === 'Laptop' ? 'bi-laptop' : 'bi-pc-display'"></i>
+                  </div>
+                  <span class="badge"
+                    [ngClass]="asset.status === 'Assigned' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'">
+                    {{ asset.status === 'Assigned' ? 'Active' : asset.status }}
+                  </span>
+                </div>
+                <h5 class="fw-bold mb-1">{{ asset.manufacturer }} {{ asset.modelNumber }}</h5>
+                <div class="text-muted small mb-3">{{ asset.assetTag }}</div>
+
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                  <small class="text-muted">Warranty: {{ asset.warrantyExpiry ? (asset.warrantyExpiry |
+                    date:'mediumDate') : 'N/A' }}</small>
+                  <button class="btn btn-sm btn-outline-danger" title="Report Issue">
+                    <i class="bi bi-exclamation-triangle"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          }
+          @if (myAssets.length === 0) {
+          <div class="col-12">
+            <div class="alert alert-light border border-dashed text-center py-4">
+              <i class="bi bi-box-seam display-6 text-muted mb-2"></i>
+              <p class="mb-0 text-muted">No devices currently assigned to you.</p>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+
+      <!-- 3. Software Entitlements & Requests -->
+      <div class="col-lg-5">
+        <h4 class="section-subtitle mb-3"><i class="bi bi-collection me-2"></i>Software Access</h4>
+
+        <div class="card border-0 shadow-sm mb-4">
+          <div class="card-header bg-white fw-bold py-3 border-bottom-0">Active Licenses</div>
+          <div class="list-group list-group-flush">
+            @for (sw of mySoftware; track sw.softwareName) {
+            <div class="list-group-item d-flex align-items-center py-3">
+              <div class="me-3 text-success"><i class="bi bi-check-circle-fill"></i></div>
+              <div class="flex-grow-1">
+                <div class="fw-bold">{{ sw.softwareName }}</div>
+                <div class="small text-muted">{{ sw.vendor }} (v{{ sw.version }})</div>
+              </div>
+              <div class="small text-muted">{{ sw.installedDate | date:'shortDate' }}</div>
+            </div>
+            }
+            @if (mySoftware.length === 0) {
+            <div class="p-4 text-center text-muted small">No licensed software installed.</div>
+            }
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-white fw-bold py-3 border-bottom-0">Request History</div>
+          <div class="list-group list-group-flush">
+            @for (req of myRequests; track req.requestDate) {
+            <div class="list-group-item py-3">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="fw-bold">{{ req.softwareName }}</span>
+                <span class="badge" [ngClass]="{
+                     'bg-warning text-dark': req.status === 'Pending',
+                     'bg-success': req.status === 'Approved',
+                     'bg-danger': req.status === 'Rejected'
+                   }">{{ req.status }}</span>
+              </div>
+              <div class="small text-muted mb-1">{{ req.description || 'No description provided' }}</div>
+              <div class="x-small text-muted text-end">{{ req.requestDate | date:'short' }}</div>
+            </div>
+            }
+            @if (myRequests.length === 0) {
+            <div class="p-4 text-center text-muted small">No requests found.</div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- HR DASHBOARD -->
+  @if (role === 'hr') {
+  <div class="role-view hr-view">
+    <h2 class="section-title">Human Resources Console</h2>
+
+    <div class="stats-grid">
+      <div class="stat-card" (click)="go('/users')">
+        <div class="stat-icon users-icon" style="background-color: #e0f2fe; color: #0284c7;">
+          <i class="bi bi-people-fill"></i>
+        </div>
+        <div class="stat-info">
+          <h3>Total Workforce</h3>
+          <p class="stat-value">{{ totalEmployees }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card" (click)="go('/assets')">
+        <div class="stat-icon available-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div class="stat-info">
+          <h3>Assets Available</h3>
+          <p class="stat-value">{{ availableAssets }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <h3 class="section-subtitle mt-4">Employee Lifecycle</h3>
+    <div class="actions-grid">
+      <button class="action-btn" (click)="go('/users?mode=lifecycle')">
+        <i class="bi bi-person-plus-fill me-2"></i>Onboard New Talent
+      </button>
+      <button class="action-btn" (click)="go('/users')">
+        <i class="bi bi-card-list me-2"></i>Employee Directory
+      </button>
+    </div>
+
+    <div class="row g-4 mt-2">
+      <!-- 1. Pending Onboarding (Needs Asset) -->
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div
+            class="card-header bg-white fw-bold py-3 border-bottom-0 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-person-plus-fill me-2 text-success"></i>Pending Onboarding</span>
+            <span class="badge bg-danger-subtle text-danger rounded-pill" *ngIf="pendingOnboarding.length > 0">Action
+              Reqd</span>
+          </div>
+          <div class="list-group list-group-flush">
+            @for (u of pendingOnboarding; track u.userId) {
+            <div class="list-group-item d-flex align-items-center py-3">
+              <div class="me-3">
+                <div class="fw-bold">{{ u.fullName }}</div>
+                <div class="x-small text-muted">{{ u.departmentName }} &bull; Joined {{ u.createdAt | date:'shortDate'
+                  }}</div>
+              </div>
+              <button class="btn btn-sm btn-outline-primary ms-auto" (click)="go('/assets')">
+                <i class="bi bi-laptop me-1"></i>Assign Asset
+              </button>
+            </div>
+            }
+            @if (pendingOnboarding.length === 0) {
+            <div class="p-4 text-center text-muted small">
+              <i class="bi bi-check-circle display-6 d-block mb-2 text-success opacity-50"></i>
+              All new employees have assets assigned.
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Asset Recovery (Exited Users with Assets) -->
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div
+            class="card-header bg-white fw-bold py-3 border-bottom-0 d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-arrow-return-left me-2 text-danger"></i>Asset Recovery</span>
+            <span class="badge bg-danger rounded-pill" *ngIf="assetRecovery.length > 0">{{ assetRecovery.length }}
+              Pending</span>
+          </div>
+          <div class="list-group list-group-flush">
+            @for (u of assetRecovery; track u.userId) {
+            <div class="list-group-item d-flex align-items-center py-3 bg-danger-subtle">
+              <div class="me-3">
+                <div class="fw-bold text-dark">{{ u.fullName }}</div>
+                <div class="x-small text-danger fw-bold">EXITED / INACTIVE</div>
+              </div>
+              <div class="ms-auto text-end">
+                <div class="badge bg-dark mb-1">{{ u.assets.length }} Assets Held</div>
+                <button class="btn btn-xs btn-danger d-block w-100" (click)="go('/assets')">Reclaim</button>
+              </div>
+            </div>
+            }
+            @if (assetRecovery.length === 0) {
+            <div class="p-4 text-center text-muted small">
+              <i class="bi bi-shield-check display-6 d-block mb-2 text-primary opacity-50"></i>
+              No unreturned assets from exited employees.
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+
+    <!-- 3. New Joiners & Dept Stats (Restored) -->
+    <div class="row g-4 mt-2">
+      <!-- New Joiners -->
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white fw-bold py-3 border-bottom-0">
+            <i class="bi bi-stars me-2 text-warning"></i>New Joiners & Updates
+          </div>
+          <div class="list-group list-group-flush">
+            @for (u of newJoiners; track u.userId) {
+            <div class="list-group-item d-flex align-items-center py-3">
+              <div class="avatar-circle-sm bg-light text-primary fw-bold me-3">
+                {{ u.fullName.charAt(0) }}
+              </div>
+              <div>
+                <div class="fw-bold small">{{ u.fullName }}</div>
+                <div class="x-small text-muted">{{ u.departmentName || 'General' }} &bull; {{ u.role }}</div>
+              </div>
+              <button class="btn btn-sm btn-light ms-auto" (click)="go('/users')">View</button>
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Department Distribution -->
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white fw-bold py-3 border-bottom-0">
+            <i class="bi bi-diagram-3 me-2 text-primary"></i>Department Headcount
+          </div>
+          <div class="card-body">
+            @for (dept of deptSummary; track dept.name) {
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small fw-bold mb-1">
+                <span>{{ dept.name }}</span>
+                <span>{{ dept.count }}</span>
+              </div>
+              <div class="progress" style="height: 6px;">
+                <div class="progress-bar bg-info" [style.width.%]="(dept.count / totalEmployees) * 100"></div>
+              </div>
+            </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+</div>

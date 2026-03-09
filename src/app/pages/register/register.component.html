@@ -1,0 +1,68 @@
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="logo-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                </svg>
+            </div>
+            <h2>Create Account</h2>
+            <p>Join the IT Governance Platform</p>
+        </div>
+
+        <!-- Error Alert -->
+        <div *ngIf="errorMessage" class="error-alert">
+            <span>{{ errorMessage }}</span>
+        </div>
+
+        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="login-form">
+            <div class="form-group">
+                <label for="fullName">Full Name</label>
+                <input type="text" id="fullName" formControlName="fullName" placeholder="Enter your full name"
+                    [class.invalid]="registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched">
+                <div class="error-text"
+                    *ngIf="registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched">
+                    Full name is required (min 3 chars).
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" formControlName="email" placeholder="admin@company.com"
+                    [class.invalid]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched">
+                <div class="error-text"
+                    *ngIf="registerForm.get('email')?.invalid && registerForm.get('email')?.touched">
+                    Please enter a valid business email.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" formControlName="password" placeholder="••••••••"
+                    [class.invalid]="registerForm.get('password')?.invalid && registerForm.get('password')?.touched">
+                <div class="error-text"
+                    *ngIf="registerForm.get('password')?.invalid && registerForm.get('password')?.touched">
+                    Password must be at least 6 characters.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="role">Role</label>
+                <select id="role" formControlName="role" class="custom-select">
+                    <option *ngFor="let role of availableRoles" [value]="role">{{ role === 'HR' ? 'HR Specialist' :
+                        (role === 'Admin' ? 'System Admin' : role) }}</option>
+                </select>
+            </div>
+
+            <button type="submit" class="login-button" [disabled]="loading">
+                <span *ngIf="!loading">Create Account</span>
+                <span *ngIf="loading" class="spinner"></span>
+            </button>
+
+            <div class="register-footer">
+                Already have an account? <a routerLink="/login" [queryParams]="{role: 'admin'}">Sign In</a>
+            </div>
+        </form>
+    </div>
+</div>

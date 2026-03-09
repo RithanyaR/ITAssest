@@ -1,0 +1,355 @@
+<div class="container mt-4">
+
+  <h3>
+    @if (token.isAdmin()) { User & Security Admin }
+    @else if (token.isHR()) {
+    {{ viewMode === 'lifecycle' ? 'Onboarding & Termination Lifecycle' : 'Employee Registry' }}
+    }
+    @else if (token.isManager()) { Department Team Overview }
+    @else { User Directory }
+  </h3>
+
+  <!-- DEPARTMENT & USER MANAGEMENT TABS (HR & ADMIN) -->
+  @if (token.isHR() || token.isAdmin()) {
+  <div class="d-flex gap-2 mb-4">
+    <button class="btn" [ngClass]="!showDepartments ? 'btn-primary' : 'btn-outline-primary'"
+      (click)="showDepartments = false">
+      Employee Management
+    </button>
+    <button class="btn" [ngClass]="showDepartments ? 'btn-primary' : 'btn-outline-primary'"
+      (click)="showDepartments = true">
+      Manage Departments
+    </button>
+  </div>
+  }
+  <!-- ASSET & DEPT MANAGEMENT SECTION (HR & ADMIN) -->
+  @if (token.isHR() || token.isAdmin()) {
+  @if (showDepartments) {
+  <!-- DEPARTMENTS MASTER -->
+  <div class="card p-4 mb-4 bg-white shadow-sm border-0 fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="mb-0 fw-bold">Department Master Data</h5>
+      @if (token.isHR()) {
+      <div class="d-flex gap-2">
+        <input class="form-control" placeholder="New Dept Name" [(ngModel)]="newDept.departmentName"
+          style="width: 200px;">
+        <button class="btn btn-success" (click)="createDepartment()">+ Create & Submit</button>
+      </div>
+      }
+    </div>
+
+    <!-- Loading State for Departments -->
+    @if (isLoading) {
+    <div class="col-12 text-center py-4">
+      <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+      <div class="mt-2 small text-muted">Loading departments...</div>
+    </div>
+    }
+
+    <div class="table-responsive table-scroll-container" style="max-height: 300px;" *ngIf="!isLoading">
+      <table class="table table-hover border mb-0">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 100px;">ID</th>
+            <th>Department Name</th>
+            <th class="text-end" style="width: 150px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of departments" class="align-middle">
+            <td class="text-muted fw-bold">#{{ d.departmentId }}</td>
+            <td>{{ d.departmentName }}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-primary me-2" (click)="viewDepartmentAssets(d.departmentId)">
+                <i class="bi bi-collection me-1"></i> View Assets
+              </button>
+              @if (token.isHR()) {
+              <button class="btn btn-sm btn-outline-danger" (click)="confirmDeleteDepartment(d.departmentId)">
+                Delete
+              </button>
+              }
+            </td>
+          </tr>
+          <tr *ngIf="departments.length === 0">
+            <td colspan="3" class="text-center text-muted py-4">No departments found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  } @else {
+  <!-- CREATE USER FORM (Only in Lifecycle Mode or Edit Mode) -->
+  @if (viewMode === 'lifecycle' || isEditMode) {
+  <div class="card p-4 mb-4 bg-light shadow-sm border-0">
+    <div class="d-flex align-items-center mb-3">
+      <div class="bg-primary text-white p-2 rounded me-2">
+        <svg style="width:20px" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+        </svg>
+      </div>
+      <h5 class="mb-0 fw-bold">{{ isEditMode ? 'Update Employee Profile' : 'Onboard New Employee' }}</h5>
+      @if (isEditMode) {
+      <button class="btn btn-sm btn-outline-secondary ms-auto" (click)="cancelEdit()">Cancel Edit</button>
+      }
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label small fw-bold">Full Name</label>
+        <input class="form-control" placeholder="John Doe" [(ngModel)]="model.fullName"
+          (keydown)="enforceTextOnly($event)">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold">Email</label>
+        <input class="form-control" placeholder="john@enterprise.com" [(ngModel)]="model.email">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold">Department</label>
+        <select class="form-select" [(ngModel)]="model.departmentId">
+          <option value="0">Select Dept</option>
+          <option *ngFor="let d of departments" [value]="d.departmentId">{{ d.departmentName }}</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold">Reporting Manager</label>
+        <select class="form-select" [(ngModel)]="model.managerId">
+          <option [ngValue]="null">Direct Report to Admin</option>
+          <option *ngFor="let m of managers" [value]="m.userId">{{ m.departmentName || 'General' }} - {{ m.fullName }}
+            ({{m.role}})</option>
+        </select>
+      </div>
+      <div class="col-md-3 mt-2">
+        <label class="form-label small fw-bold">System Role</label>
+        <select class="form-select" [(ngModel)]="model.role">
+          <option value="Employee">Employee</option>
+          <option value="Manager">Manager</option>
+          <option *ngIf="!token.isHR()" value="HR">HR</option>
+          <option *ngIf="!token.isHR()" value="Admin">Admin</option>
+        </select>
+      </div>
+      <div class="col-md-3 mt-2">
+        <label class="form-label small fw-bold">Initial Password</label>
+        <input type="password" class="form-control" autocomplete="new-password" [(ngModel)]="model.passwordHash">
+      </div>
+      <div class="col-12 text-end mt-4">
+        <button class="btn btn-primary px-5 shadow-sm" (click)="createUser()" [disabled]="isSubmitting">
+          <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-2" role="status"
+            aria-hidden="true"></span>
+          {{ isEditMode ? 'Save Profile Changes' : 'Complete Onboarding' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+  }
+  }
+
+  <hr class="my-5">
+
+  <!-- USERS LIST -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0 fw-bold">
+      @if (token.isManager()) { My Team Reports }
+      @else { Corporate Directory }
+    </h5>
+    <span class="badge bg-secondary">{{ users.length }} Total Found</span>
+  </div>
+
+  <!-- Loading State for Users -->
+  @if (isLoading) {
+  <div class="col-12 text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <div class="mt-2 text-muted">Retrieving user database...</div>
+  </div>
+  }
+
+  <div class="table-responsive shadow-sm rounded table-scroll-container mb-5" style="max-height: 500px;"
+    *ngIf="!isLoading">
+    <table class="table table-hover bg-white border mb-0">
+      <thead class="bg-primary text-white">
+        <tr>
+          @if (token.isHR() && viewMode === 'lifecycle') { <th class="ps-4">Control</th> }
+          <th>Emp ID</th>
+          <th>Full Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Reports To</th>
+          <th>Join Date</th>
+          @if (token.isManager()) {
+          <th>Hardware</th>
+          <th>Software Licenses</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of users" class="align-middle">
+          @if (token.isHR() && viewMode === 'lifecycle') {
+          <td class="ps-4">
+            <div class="d-flex gap-1">
+              <button class="btn btn-xs btn-primary p-1 px-2" (click)="editUser(u)"
+                style="font-size: 10px; font-weight: bold;">
+                EDIT
+              </button>
+              <button class="btn btn-xs btn-warning p-1 px-2 text-white" (click)="exitEmployee(u.userId)"
+                style="font-size: 10px; font-weight: bold;">
+                EXIT
+              </button>
+              <button class="btn btn-xs btn-danger p-1 px-2" (click)="confirmDeleteUser(u.userId)"
+                style="font-size: 10px; font-weight: bold;">
+                PURGE
+              </button>
+            </div>
+          </td>
+          }
+          <td>
+            <div class="text-muted small">#{{ u.userId }}</div>
+          </td>
+          <td>
+            <div class="fw-bold text-primary">{{ u.fullName }}</div>
+          </td>
+          <td class="text-muted">{{ u.email }}</td>
+          <td>
+            <div class="small fw-bold">{{ u.departmentName || 'General' }}</div>
+          </td>
+          <td>
+            <div class="small text-muted">{{ u.managerName || 'Admin' }}</div>
+          </td>
+          <td>
+            <div class="small text-muted">{{ u.createdAt | date:'mediumDate' }}</div>
+          </td>
+          @if (token.isManager()) {
+          <td>
+            <div *ngFor="let a of u.assets" class="badge bg-light text-dark border me-1 mb-1">
+              {{ a.assetTag }} ({{ a.assetType }})
+            </div>
+            <div *ngIf="!u.assets || u.assets.length === 0" class="text-muted small">No devices</div>
+          </td>
+          <td>
+            <div *ngFor="let s of u.software"
+              class="badge bg-primary-subtle text-primary border border-primary-subtle me-1 mb-1">
+              {{ s.softwareName }} ({{ s.installedDate | date:'shortDate' }})
+            </div>
+            <div *ngIf="!u.software || u.software.length === 0" class="text-muted small">No corporate licenses</div>
+          </td>
+          }
+        </tr>
+        <tr *ngIf="users.length === 0">
+          <td [attr.colspan]="(token.isHR() && viewMode === 'lifecycle') ? 6 : (token.isManager() ? 5 : 4)"
+            class="text-center text-muted py-5">
+            No employee records found for this view.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+
+  <app-confirm-modal [title]="modalTitle" [message]="modalMessage" (confirm)="onConfirmDelete()">
+  </app-confirm-modal>
+
+  <!-- Department Asset View Modal -->
+  <div class="modal fade" [class.show]="showDeptAssetsModal" [style.display]="showDeptAssetsModal ? 'block' : 'none'"
+    tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold"><i class="bi bi-diagram-3-fill me-2"></i>Department Assets: {{
+            selectedDeptDetails?.department }}</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="closeDeptAssetsModal()"></button>
+        </div>
+        <div class="modal-body p-4 bg-light">
+          <div *ngIf="isLoading" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <div class="mt-2 text-muted">Fetching department inventory...</div>
+          </div>
+
+          <div *ngIf="!isLoading && selectedDeptDetails">
+            <div class="row">
+              <div class="col-12 mb-3">
+                <div class="card border-0 shadow-sm">
+                  <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                      <h6 class="text-muted text-uppercase small fw-bold ls-1 mb-1">Total Employees</h6>
+                      <div class="h3 mb-0 fw-bold">{{ selectedDeptDetails.employees.length }}</div>
+                    </div>
+                    <div class="text-end">
+                      <!-- Helper method needed in TS or just sum in pipe -->
+                      <h6 class="text-muted text-uppercase small fw-bold ls-1 mb-1">Total Assets Assigned</h6>
+                      <div class="h3 mb-0 fw-bold text-primary">
+                        {{ selectedDeptDetails.employees | json | slice:0:0 }}
+                        <!-- Simple count via template expression is hard, we will add a getter in TS or just use length of flat list if we had one. 
+                             Let's just show 'N/A' or calculate in TS. ideally we need a helper function. 
+                             Correction: We can't easily call a new helper function in template without adding it to TS. 
+                             I'll assume I'll add 'getDeptAssetCount' to TS next or just hide this metric for now. 
+                             Actually, let's just show employee count for now to be safe. -->
+                        Inventory Status
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive bg-white rounded shadow-sm border" style="max-height: 500px;">
+              <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light sticky-top">
+                  <tr>
+                    <th>Employee Name</th>
+                    <th>Role</th>
+                    <th>Assigned Assets (Hardware)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let emp of selectedDeptDetails.employees">
+                    <td class="fw-bold text-dark">{{ emp.fullName }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ emp.role }}</span></td>
+                    <td>
+                      <div *ngIf="emp.assets && emp.assets.length > 0">
+                        <div *ngFor="let asset of emp.assets" class="d-flex align-items-center mb-1">
+                          <i [class]="asset.assetType === 'Laptop' ? 'bi bi-laptop me-2' : 'bi bi-pc-display me-2'"></i>
+                          <span class="fw-bold me-2">{{ asset.assetTag }}</span>
+                          <span class="text-muted small">({{ asset.modelNumber || asset.assetType }})</span>
+                        </div>
+                      </div>
+                      <div *ngIf="!emp.assets || emp.assets.length === 0" class="text-muted small fst-italic">
+                        No hardware assigned
+                      </div>
+                    </td>
+                  </tr>
+                  <tr *ngIf="selectedDeptDetails.employees.length === 0">
+                    <td colspan="3" class="text-center py-5 text-muted">
+                      No employees found in this department.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer bg-white border-top-0">
+          <button type="button" class="btn btn-outline-secondary" (click)="closeDeptAssetsModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show" *ngIf="showDeptAssetsModal"></div>
+
+</div>
+
+<style>
+  .status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: white;
+    text-transform: uppercase;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+</style>

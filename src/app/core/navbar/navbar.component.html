@@ -1,0 +1,44 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3">
+
+  <a class="navbar-brand" routerLink="/dashboard">
+    IT Asset Manager
+  </a>
+
+  <div class="collapse navbar-collapse">
+    <ul class="navbar-nav me-auto">
+
+      <!-- Dashboard (ALL ROLES) -->
+      <li class="nav-item">
+        <a class="nav-link" routerLink="/dashboard">Dashboard</a>
+      </li>
+
+      <!-- Software (ADMIN) -->
+      <li class="nav-item" *ngIf="role === 'Admin'">
+        <a class="nav-link" routerLink="/software">Software</a>
+      </li>
+
+      <li class="nav-item" *ngIf="role === 'Manager'">
+        <a class="nav-link" routerLink="/reports">Reports</a>
+      </li>
+
+      <!-- Users (HR) -->
+      <li class="nav-item" *ngIf="role === 'HR'">
+        <a class="nav-link" routerLink="/users">Users</a>
+      </li>
+
+      <!-- Assets (ADMIN) -->
+      <li class="nav-item" *ngIf="role === 'Admin'">
+        <a class="nav-link" routerLink="/assets">Assets</a>
+      </li>
+
+    </ul>
+
+    <span class="navbar-text me-3 text-white">
+      Role: {{ role }}
+    </span>
+
+    <button class="btn btn-outline-light btn-sm" (click)="logout()">
+      Logout
+    </button>
+  </div>
+</nav>

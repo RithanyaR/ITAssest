@@ -1,0 +1,194 @@
+<div class="container mt-4 fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>License Governance & Procurement</h2>
+    </div>
+
+    <!-- Software Selector -->
+    <div class="card p-3 mb-4 shadow-sm border-0 bg-white">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <label class="form-label small fw-bold text-muted text-uppercase">Select Managed Software</label>
+                <select class="form-select border-primary-subtle" [(ngModel)]="selectedSoftwareId"
+                    (change)="loadLicenses()">
+                    <option value="">-- Choose Software to Manage Licenses --</option>
+                    <option *ngFor="let s of softwares" [value]="s.softwareId">
+                        {{ s.softwareName }} ({{ s.vendor }} v{{ s.version }})
+                    </option>
+                </select>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="small text-muted">Toggle software to view seat compliance and fiscal metrics.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- License Governance KPIs -->
+    @if (selectedSoftware) {
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-4 text-center bg-white h-100">
+                <div class="text-muted x-small uppercase fw-bold mb-1">Total License Inventory</div>
+                <div class="display-6 fw-bold text-dark">{{ totalSeats }}</div>
+                <div class="x-small text-muted mt-2">Active Seats across all batches</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-4 text-center bg-white h-100">
+                <div class="text-muted x-small uppercase fw-bold mb-1">Seats Available</div>
+                <div class="display-6 fw-bold text-success">{{ totalSeats - usedSeats }}</div>
+                <div class="mt-2">
+                    <span class="badge"
+                        [ngClass]="complianceScore > 20 ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning'">
+                        {{ complianceScore }}% Headroom
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-4 text-center bg-white h-100">
+                <div class="text-muted x-small uppercase fw-bold mb-1">Financial Investment</div>
+                <div class="display-6 fw-bold text-primary">{{ totalSpend | currency }}</div>
+                <div class="x-small text-muted mt-2">Total Lifecycle Procurement Cost</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-4 text-center bg-white h-100 border-start border-4 border-indigo">
+                <div class="text-muted x-small uppercase fw-bold mb-1">Software Asset</div>
+                <h5 class="fw-bold text-indigo mb-1">{{ selectedSoftware.softwareName }}</h5>
+                <div class="x-small text-muted">{{ selectedSoftware.vendor }} | v{{ selectedSoftware.version }}</div>
+                @if (token.isAdmin()) {
+                <button class="btn btn-xs btn-outline-primary rounded-pill x-small fw-bold mt-3"
+                    (click)="harvestLicenses()">
+                    <i class="bi bi-recycle me-1"></i> HARVEST LICENSES
+                </button>
+                }
+            </div>
+        </div>
+    </div>
+    }
+
+    <!-- Purchase Form (Admin Only) -->
+    @if (selectedSoftwareId && token.isAdmin()) {
+    <div class="card p-4 mb-4 bg-light border-0 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="m-0 fw-bold"><i class="bi bi-cart-plus me-2 text-primary"></i>Procurement Log: Add New Batch</h5>
+            <div class="badge bg-white text-primary border border-primary px-3 py-1 rounded-pill">Governance Workflow
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label x-small fw-bold">Master License Key</label>
+                <input type="text" class="form-control" placeholder="XXXX-XXXX" [(ngModel)]="newLicenseKey">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label x-small fw-bold">Provisioned Seats</label>
+                <input type="number" class="form-control" placeholder="Qty" [(ngModel)]="newLicenseSeats">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label x-small fw-bold">Purchase Order Cost</label>
+                <input type="number" class="form-control" placeholder="Amount" [(ngModel)]="newLicenseCost">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label x-small fw-bold">Invoice / PO #</label>
+                <input type="text" class="form-control" placeholder="INV-123" [(ngModel)]="newInvoiceNumber">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label x-small fw-bold">Maintenance / Renewal Expiry</label>
+                <input type="date" class="form-control" [(ngModel)]="newLicenseExpiry">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label x-small fw-bold">Purchase Type</label>
+                <div class="form-check form-switch mt-2">
+                    <input class="form-check-input" type="checkbox" id="subMode" [(ngModel)]="newIsSubscription">
+                    <label class="form-check-label x-small" for="subMode">{{ newIsSubscription ? 'Subscription' :
+                        'Perpetual' }}</label>
+                </div>
+            </div>
+            <div class="col-md-2" *ngIf="newIsSubscription">
+                <label class="form-label x-small fw-bold">Billing Cycle</label>
+                <select class="form-select form-select-sm" [(ngModel)]="newBillingCycle">
+                    <option value="Monthly">Monthly</option>
+                    <option value="Yearly">Yearly</option>
+                    <option value="Quarterly">Quarterly</option>
+                </select>
+            </div>
+            <div class="col-md-12 text-end mt-4">
+                <button class="btn btn-primary rounded-pill px-5 fw-bold shadow-sm" (click)="purchaseLicense()">
+                    Enroll License Batch
+                </button>
+            </div>
+        </div>
+    </div>
+    }
+
+    <!-- License List -->
+    <div class="card border-0 shadow-sm overflow-hidden" *ngIf="selectedSoftwareId">
+        <div class="card-header bg-white py-3">
+            <h6 class="m-0 fw-bold text-dark">Hardware & User License Inventory</h6>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light">
+                    <tr class="x-small text-muted text-uppercase">
+                        <th class="ps-4">License Key / Batch</th>
+                        <th>Fiscal Detail</th>
+                        <th>Governance Status</th>
+                        <th>Seat Utilization</th>
+                        <th class="text-end pe-4">Compliance Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let l of licenses">
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <div class="fw-bold font-monospace text-primary">{{ l.licenseKey }}</div>
+                                <span class="badge rounded-pill x-small border"
+                                    [ngClass]="l.isSubscription ? 'bg-indigo-subtle text-indigo border-indigo-subtle' : 'bg-secondary-subtle text-secondary border-secondary-subtle'">
+                                    {{ l.isSubscription ? 'SUB: ' + l.billingCycle : 'PERPETUAL' }}
+                                </span>
+                            </div>
+                            <div class="x-small text-muted"><i class="bi bi-tag-fill me-1"></i>Batch ID: #{{ l.licenseId
+                                }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-bold">{{ l.purchaseCost | currency }}</div>
+                            <div class="x-small text-muted">Invoice: {{ l.invoiceNumber || 'N/A' }}</div>
+                        </td>
+                        <td>
+                            <div [class.text-danger]="isExpired(l.expiryDate)">
+                                <span class="badge rounded-pill px-3"
+                                    [ngClass]="l.status === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'">
+                                    {{ l.status }}
+                                </span>
+                                <div class="x-small mt-1 text-muted">Expires: {{ l.expiryDate ? (l.expiryDate |
+                                    date:'mediumDate') : 'Perpetual' }}</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-bold small">{{ l.usedLicenses }} / {{ l.totalLicenses }} Assigned</div>
+                            <div class="progress mt-2" style="height: 6px; width: 120px;">
+                                <div class="progress-bar"
+                                    [style.width.%]="(l.totalLicenses > 0) ? ((l.usedLicenses / l.totalLicenses) * 100) : 0"
+                                    [class.bg-danger]="l.usedLicenses >= l.totalLicenses"
+                                    [class.bg-success]="l.usedLicenses < l.totalLicenses">
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-end pe-4">
+                            <span class="badge"
+                                [ngClass]="l.usedLicenses >= l.totalLicenses ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'">
+                                {{ l.usedLicenses >= l.totalLicenses ? 'CRITICAL: CAP REACHED' : 'HEALTHY' }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr *ngIf="licenses.length === 0">
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox display-4 d-block opacity-25 mb-2"></i>
+                            No active license batches found for this asset.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

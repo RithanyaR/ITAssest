@@ -1,0 +1,180 @@
+<div class="container mt-4 fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold"><i class="bi bi-clipboard-data me-2"></i>Compliance & Risk Audit</h2>
+            <div class="text-muted small">Real-time "True-Up" analysis and financial exposure report.</div>
+        </div>
+        <button class="btn btn-outline-warning me-2" (click)="reclaimLicenses()">
+            <i class="bi bi-recycle me-1"></i> Reclaim Licenses
+        </button>
+        <button class="btn btn-outline-secondary" (click)="loadData()">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Analysis
+        </button>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="small opacity-75 text-uppercase fw-bold">Total Software Investment</div>
+                            <div class="display-6 fw-bold">{{ totalSpend | currency }}</div>
+                        </div>
+                        <i class="bi bi-cash-coin display-4 opacity-50"></i>
+                    </div>
+                    <div class="mt-3 small opacity-75">
+                        Across {{ softwares.length }} Managed Applications
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100"
+                [ngClass]="complianceRiskCount > 0 ? 'bg-danger text-white' : 'bg-success text-white'">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="small opacity-75 text-uppercase fw-bold">Compliance Violations</div>
+                            <div class="display-6 fw-bold">{{ complianceRiskCount }}</div>
+                        </div>
+                        <i class="bi bi-exclamation-octagon-fill display-4 opacity-50"></i>
+                    </div>
+                    <div class="mt-3 small opacity-75">
+                        Applications Over-deployed (Audit Risk)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 bg-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="small text-muted text-uppercase fw-bold">Est. "True-Up" Liability</div>
+                            <div class="display-6 fw-bold text-danger">{{ projectedTrueUpCost | currency }}</div>
+                        </div>
+                        <i class="bi bi-bank display-4 text-secondary opacity-25"></i>
+                    </div>
+                    <div class="mt-3 small text-muted">
+                        Cost to purchase missing licenses immediately.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Priority Action Items (Non-Compliant) -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-danger-subtle text-danger fw-bold py-3">
+            <i class="bi bi-lightning-charge-fill me-2"></i>Priority Actions: Licensing Gaps ({{
+            nonCompliantSoftwares.length }})
+        </div>
+        <div class="table-responsive table-scroll-container" style="max-height: 350px;">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Application</th>
+                        <th>Utilization</th>
+                        <th>Gap (Shortage)</th>
+                        <th>Risk Level</th>
+                        <th class="text-end pe-4">Est. Cost to Fix</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let sw of nonCompliantSoftwares">
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">{{ sw.softwareName }}</div>
+                            <div class="small text-muted">{{ sw.vendor }} v{{ sw.version }}</div>
+                        </td>
+                        <td>
+                            <span class="text-danger fw-bold">{{ sw.usedLicenses }}</span> / {{ sw.totalLicenses }}
+                        </td>
+                        <td>
+                            <span class="badge bg-danger rounded-pill">-{{ sw.usedLicenses - sw.totalLicenses }}
+                                Seats</span>
+                        </td>
+                        <td>
+                            <span class="badge" [ngClass]="{
+                'bg-danger': getRiskLevel(sw) === 'CRITICAL',
+                'bg-warning text-dark': getRiskLevel(sw) === 'HIGH',
+                'bg-info text-dark': getRiskLevel(sw) === 'MEDIUM'
+              }">{{ getRiskLevel(sw) }}</span>
+                        </td>
+                        <td class="text-end pe-4 fw-bold text-danger">
+                            <!-- Simple estimation logic for UI: (TotalSpend / TotalLicenses) * Shortage -->
+                            {{ (sw.totalSpend > 0 && sw.totalLicenses > 0) ? ((sw.totalSpend / sw.totalLicenses) *
+                            (sw.usedLicenses - sw.totalLicenses) | currency) : 'N/A' }}
+                        </td>
+                    </tr>
+                    <tr *ngIf="nonCompliantSoftwares.length === 0">
+                        <td colspan="5" class="text-center py-5">
+                            <div class="text-success mb-2"><i class="bi bi-check-circle-fill display-4"></i></div>
+                            <h5 class="fw-bold text-success">Fully Compliant</h5>
+                            <div class="text-muted">No over-deployed software detected. Great job!</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Departmental Chargeback -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold"><i
+                            class="bi bi-pie-chart-fill me-2 text-primary"></i>Departmental Chargeback</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-12">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Department</th>
+                                        <th class="text-center">Software Count</th>
+                                        <th class="text-end">Total Allocation (Spend)</th>
+                                        <th style="width: 30%;">Distribution</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr *ngFor="let dept of departmentSpends">
+                                        <td class="fw-bold">{{ dept.department }}</td>
+                                        <td class="text-center">{{ dept.softwareCount }}</td>
+                                        <td class="text-end fw-bold text-dark">{{ dept.totalSpend | currency }}</td>
+                                        <td>
+                                            <div class="progress" style="height: 6px;">
+                                                <div class="progress-bar bg-primary" role="progressbar"
+                                                    [style.width.%]="totalSpend > 0 ? ((dept.totalSpend / totalSpend) * 100) : 0">
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr *ngIf="departmentSpends.length === 0">
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            No departmental data available. Ensure users are assigned to departments.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Inventory stats (Optional) -->
+    <!-- We could add Expiring Licenses here if we built that endpoint -->
+
+    <app-confirm-modal (confirm)="onConfirmReclaim()" [title]="'Run License Harvesting?'"
+        [message]="'This will identify active software installed on Retired/Lost assets and reclaim their seats back to the pool. Continue?'"
+        [btnText]="'Reclaim Licenses'" [btnClass]="'btn-warning'">
+    </app-confirm-modal>
+
+</div>
